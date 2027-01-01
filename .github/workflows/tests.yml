@@ -35,3 +35,31 @@ jobs:
 
       - name: Run tests
         run: pytest --cov=openpronounce --cov-report=term-missing
+
+  test-js:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ["22", "24"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+          cache-dependency-path: js/package-lock.json
+
+      - run: npm ci
+        working-directory: js
+
+      # The CMUdict G2P test skips without models/cmudict.txt.gz. Only the lexicon half of
+      # build:data is run here: copy-models.mjs needs a vocab.json cached outside the repo.
+      - name: Build the lexicon
+        run: node tools/build-lexicon.mjs
+        working-directory: js
+
+      - run: npm test
+        working-directory: js
